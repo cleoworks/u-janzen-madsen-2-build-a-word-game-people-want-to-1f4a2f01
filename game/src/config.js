@@ -1,7 +1,8 @@
 // MEANING LADDER — configuration: one place for every number the game uses.
 // 5 rounds x 8 links = 40 links, 3 lives. Score: strong link +10, weak link +3,
 // unrelated -1 life, FLIP (antonym) +25, round complete +20, streak +2 per
-// consecutive strong/flip pick. Max score 720 (autopilot, perfect play).
+// consecutive strong/flip pick. Max score 728 (autopilot, perfect play:
+// 30 strong x10 + 10 flip x25 + 39 streak x2 + 5 round x20 = 728).
 export const CANVAS_W = 1280;
 export const CANVAS_H = 720;
 export const ROUNDS = 5;

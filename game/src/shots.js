@@ -3,8 +3,9 @@
 // what a real game looks like and the same seed always gives the same frame.
 //   start: the title screen, no picks yet.
 //   play:  the cover — perfect play through round 1 and round 2 steps 1-2,
-//          stopping on round 2 step 3, which is a FLIP step (the ★ card is
-//          visible, the rule banner reads, score and streak are live).
+//          stopping on round 2 step 3, which is a FLIP step (the hint line
+//          says so, but no card is marked — finding the opposite is the
+//          play; the rule banner reads, score and streak are live).
 //   end:   a full mixed game — mostly strong links, a few weak ones, one
 //          lost life — ending on the results screen with a real score.
 import { FLIP_STEPS } from './config.js';

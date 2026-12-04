@@ -1,6 +1,6 @@
 // Node bench for MEANING LADDER (DOM-free modules only): verifies the game
 // logic is deterministic and the scores are what the design claims.
-//   perfect: autopilot picks the correct kind every time -> 720, Genius.
+//   perfect: autopilot picks the correct kind every time -> 728, Genius.
 //   mixed:   the end-shot script (4 weak, 1 grey) -> the end-shot score.
 //   checks:  every step deals 4 distinct words, exactly one correct kind,
 //            grey words never repeat inside a round, two runs are identical.

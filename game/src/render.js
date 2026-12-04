@@ -80,24 +80,25 @@ function drawCurrentWord(ctx, state) {
 
 function drawOptions(ctx, state) {
   const rects = cardRects();
+  // Every card draws the same before the pick: no card is marked as the
+  // FLIP (the antonym) — finding it is the play. The feedback lines below
+  // the cards still name the FLIP after the pick is made.
   state.options.forEach((opt, i) => {
     const r = rects[i];
-    const isFlip = opt.kind === 'flip';
-    ctx.fillStyle = isFlip ? '#3a2b12' : COLORS.card;
-    ctx.strokeStyle = isFlip ? COLORS.flip : COLORS.cardLine;
-    ctx.lineWidth = isFlip ? 4 : 2;
+    ctx.fillStyle = COLORS.card;
+    ctx.strokeStyle = COLORS.cardLine;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(r.x, r.y, r.w, r.h, 12);
     ctx.fill();
     ctx.stroke();
     // Key number chip.
-    ctx.fillStyle = isFlip ? COLORS.flip : COLORS.panel;
+    ctx.fillStyle = COLORS.panel;
     ctx.beginPath();
     ctx.roundRect(r.x + 16, r.y + r.h / 2 - 20, 40, 40, 8);
     ctx.fill();
-    text(ctx, String(i + 1), r.x + 36, r.y + r.h / 2 + 1, FONT_HUD, isFlip ? '#1d2440' : COLORS.ink);
-    const label = isFlip ? `★ ${opt.word}` : opt.word;
-    text(ctx, label, r.x + 72, r.y + r.h / 2 + 1, FONT_OPTION, isFlip ? COLORS.flip : COLORS.cardInk, 'left');
+    text(ctx, String(i + 1), r.x + 36, r.y + r.h / 2 + 1, FONT_HUD, COLORS.ink);
+    text(ctx, opt.word, r.x + 72, r.y + r.h / 2 + 1, FONT_OPTION, COLORS.cardInk, 'left');
   });
 }
 
