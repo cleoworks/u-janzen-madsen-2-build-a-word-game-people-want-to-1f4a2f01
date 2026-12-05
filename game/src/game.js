@@ -32,8 +32,10 @@ export function createGame(seed) {
     picks: 0,
     correct: 0, // strong + flip picks
     flips: 0,
+    weak: 0, // weak (+3) picks — for the end-screen receipt
+    grey: 0, // unrelated (−1 life) picks — for the end-screen receipt
     bestLink: null, // { text, points }
-    feedback: null, // { headline, reason, roundBonus }
+    feedback: null, // { headline, reason, roundBonus, link }
     usedGrey: new Set(),
     muted: false,
     over: false,
@@ -61,6 +63,8 @@ export function startGame(state) {
   state.picks = 0;
   state.correct = 0;
   state.flips = 0;
+  state.weak = 0;
+  state.grey = 0;
   state.bestLink = null;
   state.feedback = null;
   state.usedGrey = new Set();
@@ -86,6 +90,8 @@ export function pick(state, index) {
   if (res.streak > state.bestStreak) state.bestStreak = res.streak;
   if (option.kind === 'strong' || option.kind === 'flip') state.correct += 1;
   if (option.kind === 'flip') state.flips += 1;
+  if (option.kind === 'weak') state.weak += 1;
+  if (option.kind === 'grey') state.grey += 1;
   const base = option.kind === 'flip' ? 25 : option.kind === 'strong' ? 10 : option.kind === 'weak' ? 3 : 0;
   if (base > 0 && (!state.bestLink || base > state.bestLink.points)) {
     const rel = option.kind === 'flip' ? 'opposite of' : option.kind === 'strong' ? 'synonym of' : 'related to';
@@ -96,7 +102,11 @@ export function pick(state, index) {
   const lastStep = state.step === LINKS_PER_ROUND - 1;
   const lastRound = state.round === ROUNDS - 1;
   if (lastStep) roundBonus = SCORE_ROUND;
-  state.feedback = { headline: res.headline, reason: res.reason, roundBonus };
+  // The feedback judges THIS pick: stamp it with the global link number
+  // (1..40) it belongs to, so the player can tell which pick a feedback
+  // line is about even after the ladder has moved on to fresh options.
+  const linkNo = state.round * LINKS_PER_ROUND + state.step + 1;
+  state.feedback = { headline: res.headline, reason: res.reason, roundBonus, link: linkNo };
   // Advance the ladder to the chain's next word.
   state.current = step.to;
   if (state.lives <= 0) {

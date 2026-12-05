@@ -4,7 +4,8 @@
 // so input.js hit-tests the exact pixels drawn here.
 import {
   CANVAS_H, CANVAS_W, COLORS, FONT_BIG, FONT_BODY, FONT_HUD, FONT_OPTION,
-  FONT_SMALL, FONT_TITLE, FONT_WORD, LINKS_PER_ROUND, MAX_SCORE, ROUNDS,
+  FONT_SMALL, FONT_TITLE, FONT_WORD, LINKS_PER_ROUND, MAX_SCORE,
+  RANK_GENIUS, RANK_WORDSMITH, ROUNDS,
 } from './config.js';
 import { CHAINS, TITLE_EXAMPLES } from './words.js';
 import { rank } from './game.js';
@@ -113,7 +114,10 @@ function drawFeedback(ctx, state) {
     : fb.headline.startsWith('+') ? COLORS.strong
     : COLORS.danger;
   text(ctx, fb.headline, CANVAS_W / 2, y - 18, FONT_BIG, color);
-  text(ctx, fb.reason, CANVAS_W / 2, y + 18, FONT_BODY, COLORS.ink);
+  // Labelled feedback (Wordle positional principle): the reason line
+  // carries the LINK number of the pick it judges, so it is never read as
+  // a comment on the fresh options of the next step already on screen.
+  text(ctx, `LINK ${fb.link} — ${fb.reason}`, CANVAS_W / 2, y + 18, FONT_BODY, COLORS.ink);
   if (fb.roundBonus > 0) {
     text(ctx, `ROUND COMPLETE  +${fb.roundBonus} — target reached!`, CANVAS_W / 2, y + 52, FONT_BODY, COLORS.accent);
   }
@@ -123,9 +127,10 @@ function drawTitle(ctx) {
   text(ctx, 'MEANING LADDER', CANVAS_W / 2, 120, FONT_TITLE, COLORS.ink);
   text(ctx, 'Climb by meaning, not letters.', CANVAS_W / 2, 190, FONT_BIG, COLORS.accent);
   text(ctx, 'Pick the word closest in meaning to the big word — ★ FLIP is the opposite!', CANVAS_W / 2, 252, FONT_BODY, COLORS.ink);
-  // Three example links, each on its own line.
+  // Four example links, one per kind (synonym / opposite / weak / grey),
+  // each on its own line.
   TITLE_EXAMPLES.forEach((ex, i) => {
-    const y = 318 + i * 52;
+    const y = 306 + i * 48;
     text(ctx, `${ex.from}  →  ${ex.to}`, CANVAS_W / 2 - 40, y, FONT_BIG, COLORS.ink);
     text(ctx, ex.note, CANVAS_W / 2 + 190, y, FONT_BODY, ex.note.includes('★') ? COLORS.flip : COLORS.muted, 'left');
   });
@@ -147,13 +152,20 @@ function drawOver(ctx, state) {
   text(ctx, `SCORE  ${state.score}  /  ${MAX_SCORE}`, CANVAS_W / 2, 196, FONT_BIG, COLORS.ink);
   const r = rank(state);
   text(ctx, `RANK: ${r.toUpperCase()}`, CANVAS_W / 2, 262, FONT_BIG, r === 'Genius' ? COLORS.flip : COLORS.accent);
+  // Rank thresholds, so the player sees how far the next rank is.
+  const geniusAt = Math.ceil(RANK_GENIUS * MAX_SCORE);
+  const wordsmithAt = Math.ceil(RANK_WORDSMITH * MAX_SCORE);
+  text(ctx, `Genius ${geniusAt}+  ·  Wordsmith ${wordsmithAt}+`, CANVAS_W / 2, 308, FONT_BODY, COLORS.muted);
   const rows = [
     `Links climbed: ${state.picks} of 40`,
-    `Strong links: ${state.correct}   ·   ★ FLIPs: ${state.flips}`,
+    `Strong links: ${state.correct - state.flips}   ·   ★ FLIPs: ${state.flips}`,
     `Best streak: ${state.bestStreak}`,
     state.bestLink ? `Best link: ${state.bestLink.text}  (+${state.bestLink.points})` : 'Best link: —',
   ];
-  rows.forEach((line, i) => text(ctx, line, CANVAS_W / 2, 336 + i * 44, FONT_BODY, COLORS.ink));
+  rows.forEach((line, i) => text(ctx, line, CANVAS_W / 2, 350 + i * 40, FONT_BODY, COLORS.ink));
+  // Session receipt: the counts behind the score, comparable across runs.
+  const strong = state.correct - state.flips;
+  text(ctx, `Strong ${strong}  ·  Weak ${state.weak}  ·  Grey ${state.grey}  ·  Lives left ${state.lives}`, CANVAS_W / 2, 522, FONT_BODY, COLORS.accent);
   text(ctx, 'Press R to play again', CANVAS_W / 2, 580, FONT_BIG, COLORS.ink);
 }
 
