@@ -1,11 +1,13 @@
 // Canvas rendering: title, play, pause, results. One screen at a time, no
 // images, no network — flat colours, big Georgia type, the feedback colours
 // green / yellow / grey carrying the meaning. Card rectangles are exported
-// so input.js hit-tests the exact pixels drawn here.
+// so input.js hit-tests the exact pixels drawn here. The House
+// (config HOUSE_SCORE, 486) races the player: the HUD shows
+// YOU n — HOUSE 486 live, and the results screen names the race winner.
 import {
   CANVAS_H, CANVAS_W, COLORS, FONT_BIG, FONT_BODY, FONT_HUD, FONT_OPTION,
-  FONT_SMALL, FONT_TITLE, FONT_WORD, LINKS_PER_ROUND, MAX_SCORE,
-  RANK_GENIUS, RANK_WORDSMITH, ROUNDS,
+  FONT_RACE_LABEL, FONT_RACE_SUB, FONT_SMALL, FONT_TITLE, FONT_WORD,
+  HOUSE_SCORE, LINKS_PER_ROUND, MAX_SCORE, RANK_GENIUS, RANK_WORDSMITH, ROUNDS,
 } from './config.js';
 import { CHAINS, TITLE_EXAMPLES } from './words.js';
 import { rank } from './game.js';
@@ -60,7 +62,8 @@ function drawHud(ctx, state) {
   ctx.fillRect(0, 64, CANVAS_W, 2);
   const chain = CHAINS[state.round];
   text(ctx, `ROUND ${state.round + 1}/${ROUNDS}  ·  ${chain.theme}`, 24, 33, FONT_HUD, COLORS.ink, 'left');
-  text(ctx, `SCORE ${state.score}`, CANVAS_W / 2, 33, FONT_HUD, COLORS.accent);
+  // The live race: your score against the House (mixed-bot bench, 486).
+  text(ctx, `YOU ${state.score} — HOUSE ${HOUSE_SCORE}`, CANVAS_W / 2, 33, FONT_HUD, COLORS.accent);
   text(ctx, `${hearts(state.lives)}   STREAK ${state.streak}`, CANVAS_W - 24, 33, FONT_HUD, COLORS.ink, 'right');
 }
 
@@ -123,20 +126,42 @@ function drawFeedback(ctx, state) {
   }
 }
 
-function drawTitle(ctx) {
-  text(ctx, 'MEANING LADDER', CANVAS_W / 2, 120, FONT_TITLE, COLORS.ink);
-  text(ctx, 'Climb by meaning, not letters.', CANVAS_W / 2, 190, FONT_BIG, COLORS.accent);
-  text(ctx, 'Pick the word closest in meaning to the big word — ★ FLIP is the opposite!', CANVAS_W / 2, 252, FONT_BODY, COLORS.ink);
+function drawRaceBox(ctx, state) {
+  // The House race box: the opponent, the target score, and the win rule —
+  // the reason to replay. Score is 0 before play starts. Placed between
+  // the tagline and the rule so the cover shows the race at a glance.
+  const w = 620;
+  const x = (CANVAS_W - w) / 2;
+  const y = 192;
+  const h = 88;
+  ctx.fillStyle = COLORS.panel;
+  ctx.strokeStyle = COLORS.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  text(ctx, '★ BEAT THE HOUSE ★', CANVAS_W / 2, 214, FONT_RACE_LABEL, COLORS.accent);
+  text(ctx, `YOU ${state.score} — HOUSE ${HOUSE_SCORE}`, CANVAS_W / 2, 242, FONT_HUD, COLORS.ink);
+  text(ctx, '486 points to beat the House — win by scoring more than 486', CANVAS_W / 2, 268, FONT_RACE_SUB, COLORS.muted);
+}
+
+function drawTitle(ctx, state) {
+  text(ctx, 'MEANING LADDER', CANVAS_W / 2, 104, FONT_TITLE, COLORS.ink);
+  text(ctx, 'Climb by meaning, not letters.', CANVAS_W / 2, 166, FONT_BIG, COLORS.accent);
+  drawRaceBox(ctx, state);
+  text(ctx, 'Pick the word closest in meaning to the big word — ★ FLIP is the opposite!', CANVAS_W / 2, 302, FONT_BODY, COLORS.ink);
   // Four example links, one per kind (synonym / opposite / weak / grey),
-  // each on its own line.
+  // each on its own line. Spacing tightened 48 -> 40 to make room for the
+  // race box without pushing the CTA off the screen.
   TITLE_EXAMPLES.forEach((ex, i) => {
-    const y = 306 + i * 48;
+    const y = 336 + i * 40;
     text(ctx, `${ex.from}  →  ${ex.to}`, CANVAS_W / 2 - 40, y, FONT_BIG, COLORS.ink);
     text(ctx, ex.note, CANVAS_W / 2 + 190, y, FONT_BODY, ex.note.includes('★') ? COLORS.flip : COLORS.muted, 'left');
   });
-  text(ctx, '5 ROUNDS  ·  40 LINKS  ·  3 LIVES', CANVAS_W / 2, 508, FONT_HUD, COLORS.accent);
-  text(ctx, 'Click a card or press 1–4  ·  P pause  ·  M mute', CANVAS_W / 2, 556, FONT_BODY, COLORS.muted);
-  text(ctx, 'PRESS ENTER TO PLAY', CANVAS_W / 2, 636, FONT_BIG, COLORS.ink);
+  text(ctx, '5 ROUNDS  ·  40 LINKS  ·  3 LIVES', CANVAS_W / 2, 500, FONT_HUD, COLORS.accent);
+  text(ctx, 'Click a card or press 1–4  ·  P pause  ·  M mute', CANVAS_W / 2, 538, FONT_BODY, COLORS.muted);
+  text(ctx, 'PRESS ENTER TO PLAY', CANVAS_W / 2, 606, FONT_BIG, COLORS.ink);
 }
 
 function drawPause(ctx) {
@@ -148,8 +173,18 @@ function drawPause(ctx) {
 
 function drawOver(ctx, state) {
   const died = state.lives <= 0;
-  text(ctx, died ? 'OUT OF LIVES' : 'LADDER COMPLETE!', CANVAS_W / 2, 110, FONT_TITLE, died ? COLORS.danger : COLORS.accent);
-  text(ctx, `SCORE  ${state.score}  /  ${MAX_SCORE}`, CANVAS_W / 2, 196, FONT_BIG, COLORS.ink);
+  // The session is won by beating the House (>486), not merely by
+  // finishing the ladder: the title names the race outcome.
+  const beatsHouse = state.score > HOUSE_SCORE;
+  const tiesHouse = state.score === HOUSE_SCORE;
+  const title = died ? 'OUT OF LIVES'
+    : beatsHouse ? 'YOU BEAT THE HOUSE!'
+    : tiesHouse ? 'TIED WITH THE HOUSE'
+    : 'THE HOUSE WINS';
+  text(ctx, title, CANVAS_W / 2, 110, FONT_TITLE, died ? COLORS.danger : COLORS.accent);
+  text(ctx, `SCORE  ${state.score}  /  ${MAX_SCORE}`, CANVAS_W / 2, 184, FONT_BIG, COLORS.ink);
+  // The race scoreboard: your final score against the House.
+  text(ctx, `YOU ${state.score} — HOUSE ${HOUSE_SCORE}`, CANVAS_W / 2, 224, FONT_BIG, beatsHouse ? COLORS.accent : COLORS.muted);
   const r = rank(state);
   text(ctx, `RANK: ${r.toUpperCase()}`, CANVAS_W / 2, 262, FONT_BIG, r === 'Genius' ? COLORS.flip : COLORS.accent);
   // Rank thresholds, so the player sees how far the next rank is.
@@ -172,7 +207,7 @@ function drawOver(ctx, state) {
 /** Draw the current screen. `state` is the game object from game.js. */
 export function draw(ctx, state) {
   bg(ctx);
-  if (state.screen === 'title') { drawTitle(ctx); return; }
+  if (state.screen === 'title') { drawTitle(ctx, state); return; }
   if (state.screen === 'over') { drawOver(ctx, state); return; }
   drawHud(ctx, state);
   drawCurrentWord(ctx, state);

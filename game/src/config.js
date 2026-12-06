@@ -15,6 +15,12 @@ export const SCORE_FLIP = 25;
 export const SCORE_ROUND = 20;
 export const SCORE_STREAK = 2;
 export const MAX_SCORE = 728;
+// The House: the mixed-bot bench policy (runMixed, seed 7 — the end-shot
+// script: mostly right, tempted by the weak link, caught twice) plays the
+// same 40-link ladder and scores 486/728 (Wordsmith). The player races
+// that score live; a session is won by scoring MORE than 486. Verified by
+// bench.mjs: runMixed(7) == 486, deterministic across runs.
+export const HOUSE_SCORE = 486;
 export const RANK_GENIUS = 0.7; // >= 70% of max
 export const RANK_WORDSMITH = 0.4; // >= 40% of max
 // FLIP (the antonym step) appears at these 1-based steps inside every round.
@@ -51,3 +57,5 @@ export const FONT_BIG = '700 40px Georgia, "Times New Roman", serif';
 export const FONT_BODY = '400 22px Georgia, "Times New Roman", serif';
 export const FONT_SMALL = '400 18px Georgia, "Times New Roman", serif';
 export const FONT_HUD = '700 26px Georgia, "Times New Roman", serif';
+export const FONT_RACE_LABEL = '700 18px Georgia, "Times New Roman", serif';
+export const FONT_RACE_SUB = '400 16px Georgia, "Times New Roman", serif';
